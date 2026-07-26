@@ -1,0 +1,402 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Nova Space — Admin</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Sora:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg-deep:#b600e494;
+    --bg-panel:#e4cbe7;
+    --bg-card:#140616;
+    --line:#d5d9e6;
+    --blue:#0805d8;
+    --purple:#8B3FE8;
+    --cyan:#e5e8f0;
+    --text:#f3eded;
+    --text-muted:#fffeff;
+    --white:#e7e7f3;
+    --placeholder:#4407be;
+    --hover-border:#dce1eb;
+    --danger:#f1e9e9;
+    --grad: linear-gradient(135deg, var(--blue), var(--purple));
+    --radius: 14px;
+  }
+  *{ box-sizing:border-box; }
+  body{
+    margin:0;
+    background:
+      radial-gradient(ellipse 60% 30% at 10% 0%, rgb(141, 190, 247), transparent 60%),
+      radial-gradient(ellipse 50% 30% at 95% 0%, rgb(199, 154, 253), transparent 60%),
+      var(--bg-deep);
+    color:var(--text);
+    font-family:'Sora', sans-serif;
+    min-height:100vh;
+  }
+  a{ color:var(--cyan); text-decoration:none; }
+
+  header{
+    display:flex; align-items:center; gap:14px;
+    padding:22px 28px; border-bottom:1px solid var(--line);
+    flex-wrap:wrap;
+  }
+  header img{
+    width:56px; height:56px; object-fit:contain; padding:8px; border-radius:16px;
+    background:rgba(255,255,255,0.16); border:1px solid rgba(255,255,255,0.35);
+    box-shadow:0 0 0 3px rgba(255,255,255,0.08), 0 10px 28px rgba(0,0,0,0.24);
+    filter:drop-shadow(0 0 12px rgba(139,63,232,0.45));
+  }
+  header .title{ font-family:'Space Grotesk', sans-serif; font-weight:700; font-size:19px; }
+  header .title span{ background:var(--grad); -webkit-background-clip:text; background-clip:text; color:transparent; }
+  header .sub{ font-size:12px; color:var(--text-muted); font-family:'JetBrains Mono', monospace; }
+  header .spacer{ flex:1; }
+
+  main{ max-width:1100px; margin:0 auto; padding:32px 24px 60px; }
+
+  .stats{ display:grid; grid-template-columns:repeat(4,1fr); gap:14px; margin-bottom:28px; }
+  @media (max-width:800px){ .stats{ grid-template-columns:repeat(2,1fr); } }
+  .stat{
+    background:var(--bg-card); border:1px solid var(--line); border-radius:var(--radius);
+    padding:18px;
+  }
+  .stat .num{ font-family:'Space Grotesk', sans-serif; font-size:28px; font-weight:700; }
+  .stat .label{ font-size:12px; color:var(--text-muted); margin-top:4px; }
+
+  .toolbar{ display:flex; gap:12px; margin-bottom:18px; flex-wrap:wrap; }
+  .toolbar input, .toolbar select{
+    background:var(--bg-panel); border:1px solid var(--line); border-radius:10px;
+    padding:10px 14px; color:var(--text); font-family:'Sora',sans-serif; font-size:14px;
+  }
+  .toolbar input{ flex:1; min-width:200px; }
+  .toolbar input:focus, .toolbar select:focus{ outline:none; border-color:var(--blue); box-shadow:0 0 0 3px rgba(46,143,255,0.15); }
+  .refresh-btn{
+    background:var(--grad); border:none; border-radius:10px; color:#fff;
+    padding:10px 18px; font-weight:600; font-size:13.5px; cursor:pointer;
+    font-family:'Space Grotesk', sans-serif;
+  }
+  .delete-btn{
+    background:#ff5e7a; border:none; border-radius:8px; color:#fff; padding:7px 10px;
+    font-size:12px; cursor:pointer; font-family:'Sora', sans-serif;
+  }
+  .delete-btn:hover{ filter:brightness(1.05); }
+
+  .table-wrap{
+    background:var(--bg-card); border:1px solid var(--line); border-radius:var(--radius);
+    overflow:auto;
+  }
+  table{ width:100%; border-collapse:collapse; font-size:13.5px; }
+  th{
+    text-align:left; padding:14px 16px; font-family:'JetBrains Mono', monospace;
+    font-size:11px; letter-spacing:.08em; text-transform:uppercase; color:var(--text-muted);
+    border-bottom:1px solid var(--line); white-space:nowrap;
+  }
+  td{ padding:14px 16px; border-bottom:1px solid var(--line); vertical-align:top; }
+  tr:last-child td{ border-bottom:none; }
+  tr:hover td{ background:rgba(84,224,232,0.03); }
+
+  .chip{
+    display:inline-block; padding:3px 9px; margin:2px 4px 2px 0;
+    border-radius:100px; font-size:11px;
+    background:rgba(46,143,255,0.12); border:1px solid rgba(46,143,255,0.3); color:rgba(156,199,255,0.9);
+  }
+
+  .empty, .loading, .error-state{
+    text-align:center; padding:60px 20px; color:var(--text-muted);
+  }
+  .error-state{ color:rgba(17, 13, 245, 0.85); }
+
+  .node-dot{
+    display:inline-block; width:7px; height:7px; border-radius:50%;
+    background:var(--grad); margin-right:8px; box-shadow:0 0 6px var(--blue);
+  }
+
+  .password-gate{
+    position:fixed; inset:0; z-index:1000; display:flex; align-items:center; justify-content:center;
+    padding:20px; background:rgba(4, 6, 23, 0.82); backdrop-filter:blur(6px);
+  }
+  .password-gate.hidden{ display:none; }
+  .gate-card{
+    width:min(100%, 360px); background:var(--bg-card); border:1px solid var(--line);
+    border-radius:var(--radius); padding:24px; box-shadow:0 20px 60px rgba(0,0,0,0.25);
+  }
+  .gate-card h2{ margin:0 0 8px; font-family:'Space Grotesk', sans-serif; font-size:22px; }
+  .gate-card p{ margin:0 0 14px; color:var(--text-muted); font-size:14px; }
+  .gate-card input{
+    width:100%; background:var(--bg-panel); border:1px solid var(--line); border-radius:10px;
+    padding:11px 12px; color:var(--text); margin-bottom:10px; font-size:14px;
+  }
+  .gate-card button{
+    width:100%; background:var(--grad); border:none; border-radius:10px; color:#fff;
+    padding:10px 14px; font-weight:600; cursor:pointer; font-family:'Space Grotesk', sans-serif;
+  }
+  .gate-error{ min-height:18px; margin-top:8px; color:#ff8fa3; font-size:13px; }
+  .admin-content{ display:none; }
+  .admin-content.visible{ display:block; }
+</style>
+</head>
+<body>
+  <div id="passwordGate" class="password-gate">
+    <div class="gate-card">
+      <h2>Admin access</h2>
+      <p>Enter the password to view the dashboard.</p>
+      <input id="passwordInput" type="password" placeholder="Password">
+      <button id="unlockBtn" type="button">Unlock</button>
+      <div id="gateError" class="gate-error"></div>
+    </div>
+  </div>
+
+  <div id="adminContent" class="admin-content">
+    <header>
+  <img src="logo.png.png" alt="Nova Space logo">
+  <div>
+    <div class="title">Nova <span>Space</span> Admin</div>
+    <div class="sub">registrations dashboard</div>
+  </div>
+  <div class="spacer"></div>
+  <a href="index.html">&larr; back to registration form</a>
+</header>
+
+<main>
+  <div class="stats" id="statsRow">
+    <div class="stat"><div class="num" id="statTotal">—</div><div class="label">Total registrations</div></div>
+    <div class="stat"><div class="num" id="statTopSkill">—</div><div class="label">Most popular track</div></div>
+    <div class="stat"><div class="num" id="statSchools">—</div><div class="label">Schools represented</div></div>
+    <div class="stat"><div class="num" id="statToday">—</div><div class="label">Registered today</div></div>
+  </div>
+
+  <div class="toolbar">
+    <input type="text" id="searchInput" placeholder="Search by name, school, or email...">
+    <select id="skillFilter">
+      <option value="">All skill tracks</option>
+    </select>
+    <button class="refresh-btn" id="refreshBtn">Refresh</button>
+  </div>
+
+  <div class="table-wrap">
+    <div id="tableArea" class="loading">Loading registrations...</div>
+  </div>
+</main>
+  </div>
+
+<script>
+  const ACCESS_PASSWORD = "nova2026";
+  const gate = document.getElementById('passwordGate');
+  const content = document.getElementById('adminContent');
+  const passwordInput = document.getElementById('passwordInput');
+  const errorText = document.getElementById('gateError');
+
+  function unlockAdmin(){
+    if (passwordInput.value === ACCESS_PASSWORD) {
+      sessionStorage.setItem('nova-admin-unlocked', '1');
+      gate.classList.add('hidden');
+      content.classList.add('visible');
+      loadData();
+    } else {
+      errorText.textContent = 'Incorrect password. Please try again.';
+      passwordInput.value = '';
+      passwordInput.focus();
+    }
+  }
+
+  function checkAccess(){
+    const unlocked = sessionStorage.getItem('nova-admin-unlocked') === '1';
+    if (unlocked) {
+      gate.classList.add('hidden');
+      content.classList.add('visible');
+      loadData();
+    } else {
+      gate.classList.remove('hidden');
+      content.classList.remove('visible');
+    }
+  }
+
+  document.getElementById('unlockBtn').addEventListener('click', unlockAdmin);
+  passwordInput.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') unlockAdmin();
+  });
+  passwordInput.addEventListener('input', () => {
+    errorText.textContent = '';
+  });
+
+  // ---- CONFIGURE THIS: same Google Apps Script Web App URL as index.html ----
+  const GOOGLE_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbzOBNE80H9y363QwL14mUn_kpI9rZRysk5WvVF4nQCTfxTMzYCSNajTd6-idgOxs45c/exec";
+
+  let allRows = [];
+  const DELETED_STORAGE_KEY = 'nova-admin-deleted-signatures';
+
+  function getDeletedSignatures(){
+    try {
+      return JSON.parse(localStorage.getItem(DELETED_STORAGE_KEY) || '[]');
+    } catch {
+      return [];
+    }
+  }
+
+  function saveDeletedSignatures(list){
+    try {
+      localStorage.setItem(DELETED_STORAGE_KEY, JSON.stringify(list));
+    } catch {}
+  }
+
+  function getRowSignature(row){
+    return [
+      row['Full Name'] || '',
+      row['Email'] || '',
+      row['Phone'] || '',
+      row['School'] || '',
+      row['Class Level'] || '',
+      row['Timestamp'] || '',
+      splitSkills(row['Skills']).join('|')
+    ].join('::');
+  }
+
+  function filterDeletedRows(rows){
+    const deleted = new Set(getDeletedSignatures());
+    return rows.filter(row => !deleted.has(getRowSignature(row)));
+  }
+
+  function fmtDate(v){
+    if(!v) return '';
+    const d = new Date(v);
+    if (isNaN(d)) return String(v);
+    return d.toLocaleDateString(undefined, { year:'numeric', month:'short', day:'numeric' }) + ' ' +
+           d.toLocaleTimeString(undefined, { hour:'2-digit', minute:'2-digit' });
+  }
+
+  function splitSkills(v){
+    if (!v) return [];
+    return String(v).split(',').map(s => s.trim()).filter(Boolean);
+  }
+
+  function renderStats(rows){
+    document.getElementById('statTotal').textContent = rows.length;
+
+    const skillCount = {};
+    rows.forEach(r => splitSkills(r['Skills']).forEach(s => skillCount[s] = (skillCount[s]||0)+1));
+    const top = Object.entries(skillCount).sort((a,b)=>b[1]-a[1])[0];
+    document.getElementById('statTopSkill').textContent = top ? top[0] : '—';
+
+    const schools = new Set(rows.map(r => (r['School']||'').trim()).filter(Boolean));
+    document.getElementById('statSchools').textContent = schools.size;
+
+    const todayStr = new Date().toDateString();
+    const todayCount = rows.filter(r => {
+      const d = new Date(r['Timestamp']);
+      return !isNaN(d) && d.toDateString() === todayStr;
+    }).length;
+    document.getElementById('statToday').textContent = todayCount;
+  }
+
+  function renderFilterOptions(rows){
+    const sel = document.getElementById('skillFilter');
+    const current = sel.value;
+    const skills = new Set();
+    rows.forEach(r => splitSkills(r['Skills']).forEach(s => skills.add(s)));
+    sel.innerHTML = '<option value="">All skill tracks</option>' +
+      Array.from(skills).sort().map(s => `<option value="${s}">${s}</option>`).join('');
+    sel.value = current;
+  }
+
+  function deleteRegistration(index){
+    if (!confirm('Delete this registration?')) return;
+
+    if (Number.isInteger(index) && index >= 0 && index < allRows.length) {
+      const row = allRows[index];
+      const signature = getRowSignature(row);
+      const deleted = getDeletedSignatures();
+      if (!deleted.includes(signature)) {
+        deleted.push(signature);
+        saveDeletedSignatures(deleted);
+      }
+
+      allRows.splice(index, 1);
+      renderStats(allRows);
+      renderFilterOptions(allRows);
+      renderTable();
+    }
+  }
+
+  function renderTable(){
+    const q = document.getElementById('searchInput').value.trim().toLowerCase();
+    const skillFilter = document.getElementById('skillFilter').value;
+
+    let rows = allRows.filter(r => {
+      const matchesQ = !q || ['Full Name','School','Email','Phone'].some(k => String(r[k]||'').toLowerCase().includes(q));
+      const matchesSkill = !skillFilter || splitSkills(r['Skills']).includes(skillFilter);
+      return matchesQ && matchesSkill;
+    });
+
+    const area = document.getElementById('tableArea');
+    if (rows.length === 0) {
+      area.outerHTML = '<div class="empty" id="tableArea">No registrations match yet.</div>';
+      return;
+    }
+
+    const html = `
+      <table>
+        <thead>
+          <tr>
+            <th>Name</th><th>Contact</th><th>School</th><th>Class</th><th>Skill tracks</th><th>Registered</th><th>Action</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${rows.map((r, idx) => {
+            const realIndex = allRows.indexOf(r);
+            return `
+              <tr>
+                <td><span class="node-dot"></span>${r['Full Name']||''}</td>
+                <td>${r['Email']||''}<br><span style="color:var(--text-muted)">${r['Phone']||''}</span></td>
+                <td>${r['School']||''}</td>
+                <td>${r['Class Level']||''}</td>
+                <td>${splitSkills(r['Skills']).map(s => `<span class="chip">${s}</span>`).join('')}</td>
+                <td style="color:var(--text-muted)">${fmtDate(r['Timestamp'])}</td>
+                <td><button class="delete-btn" type="button" data-index="${realIndex}">Delete</button></td>
+              </tr>
+            `;
+          }).join('')}
+        </tbody>
+      </table>`;
+    document.getElementById('tableArea').outerHTML = `<div id="tableArea">${html}</div>`;
+  }
+
+  async function loadData(){
+    const area = document.getElementById('tableArea');
+    area.className = 'loading';
+    area.textContent = 'Loading registrations...';
+
+    if (GOOGLE_SCRIPT_URL.indexOf('PASTE_YOUR') === 0) {
+      area.className = 'error-state';
+      area.textContent = 'Not connected yet — add your Google Apps Script Web App URL (see SETUP_INSTRUCTIONS).';
+      return;
+    }
+
+    try {
+      const res = await fetch(GOOGLE_SCRIPT_URL, { method:'GET' });
+      const data = await res.json();
+      allRows = Array.isArray(data) ? data : [];
+      allRows = filterDeletedRows(allRows);
+      renderStats(allRows);
+      renderFilterOptions(allRows);
+      renderTable();
+    } catch(err) {
+      area.className = 'error-state';
+      area.textContent = 'Could not load registrations. Check your Web App URL and deployment access.';
+    }
+  }
+
+  document.getElementById('searchInput').addEventListener('input', renderTable);
+  document.getElementById('skillFilter').addEventListener('change', renderTable);
+  document.getElementById('refreshBtn').addEventListener('click', loadData);
+
+  document.addEventListener('click', (event) => {
+    const deleteBtn = event.target.closest('.delete-btn');
+    if (!deleteBtn) return;
+    deleteRegistration(Number(deleteBtn.dataset.index));
+  });
+
+  checkAccess();
+</script>
+</body>
+</html>
